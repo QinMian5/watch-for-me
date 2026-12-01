@@ -22,6 +22,18 @@ skills/
 
 三个同级目录要一起安装，复制到项目的 `.agents/skills/` 时也一样。`media-shared` 提供另外两个 skill 的依赖，不单独使用。它的 `media-source-map` 模块构建共用的原文底稿（Media Source Map）；`media-transcription` 准备音频、在本地跑转写和说话人识别，并对齐时间戳；`media-render` 校验输出文件夹（Media Bundle），生成阅读副本和阅读页（Media Page）。每个 skill 先加载自己的 manifest 和通用说明，再按当前任务加载需要的参考文档。关键帧（Visual Evidence）的检查只针对视频；笔记按哪种内容类型（Reading Type）组织，和文件格式无关。
 
+## 在线来源平台
+
+在线视频按来源平台（Source Platform）分流。`media-source-map/manifest.yaml` 的 `source_platform` 轴把域名对应到 `fragments/platform/` 下的平台指南（Platform Guide）。命中时 agent 只读这份指南，没命中就读通用的 `fragments/source/online-video.md`。每份平台指南都是自包含的：标题、元数据、字幕和原片获取都写全，不需要再参考别的获取文档，原因见 [ADR-0006](adr/0006-self-contained-platform-guides-with-shared-acquisition.md)。
+
+具体请求统一由 `scripts/acquire_online_media.py` 执行。指南只规定按什么顺序尝试哪几种方式（`cookie`、`anonymous`、`anonymous-chunked`），以及每种失败类型之后怎么做。原片要通过流、时长和完整解码三项检查才算取到。每次运行都追加到工作目录的 `acquisition.json`，记录里不写 Cookie，也不写带签名的媒体地址。关键帧由 `scripts/extract_frames.py` 用 static-ffmpeg 写成 WebP。
+
+新增一个平台的步骤：
+
+1. 在 `fragments/platform/` 下加一份自包含指南。
+2. 在 `source_platform` 轴里登记它的域名。
+3. 修改通用步骤时，同步修改每份平台指南。
+
 ## 运行测试
 
 测试放在仓库根目录的 `tests/` 下，不随 skill 安装。开发环境由 `pyproject.toml` 定义，用 uv 管理：

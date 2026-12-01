@@ -2,7 +2,7 @@
 
 ## 1. Resolve source and destination
 
-Accept a current `source_map.json`, a Media Bundle, a local audio/video file, a locally available audio attachment, or one online video URL. Resolve the configuration needed by that route. An explicit map or bundle supplies its directory and target language unless the request overrides the language. Raw media uses `<output_root>/<media-name>/`, named by **Paths and source facts** in `core/source-preparation.md`; an online video's title comes from the first command of its source fragment.
+Accept a current `source_map.json`, a Media Bundle, a local audio/video file, a locally available audio attachment, or one online video URL. Resolve the configuration needed by that route. An explicit map or bundle supplies its directory and target language unless the request overrides the language. Raw media uses `<output_root>/<media-name>/`, named by **Paths and source facts** in `core/source-preparation.md`; an online video's title comes from the first command of its source fragment, which is its Platform Guide when the `source_platform` axis matched one.
 
 Bind the directory as `MEDIA_DIR`, the map as `SOURCE_MAP_PATH`, and the absolute path of this module's directory, the one holding its `manifest.yaml`, as `SOURCE_MAP_ROOT`. Resolve this module's relative resource paths from `SOURCE_MAP_ROOT`.
 
@@ -23,7 +23,7 @@ If an explicitly supplied map fails validation, report its located errors and ob
 
 ## 3. Prepare evidence
 
-Read `core/source-map-contract.md`, `core/source-preparation.md`, and the selected source fragment. Complete acquisition and source preparation, which calls the `media-transcription` module for audio preparation, timestamped text, acoustic turns, and their alignment. Record `media.kind` from the input and stream evidence.
+Read `core/source-map-contract.md`, `core/source-preparation.md`, and the selected source fragment (for an online source, its Platform Guide when one matched, otherwise the online-video fragment). Complete acquisition and source preparation, which calls the `media-transcription` module for audio preparation, timestamped text, acoustic turns, and their alignment. Record `media.kind` from the input and stream evidence.
 
 ## 4. Build the complete timeline
 
@@ -70,7 +70,7 @@ Locate remaining source limitations; alignment diagnostics stay in the evidence 
 
 Read `references/translation.md`. Translate every block and section title into configured `target_language` in `translations.json` when primary language subtags differ; leave the entry out when they match. Preserve exact source anchors, terminology, numbers, units, qualifications, and uncertainty.
 
-For video, read `references/visual-evidence.md`, review the full visual timeline, and retain the smallest complete set covering comprehension-relevant visual units. List each frame's timestamp and related blocks in `structure.json`; the script assigns stable `F...` IDs and relative `assets/frames/` paths, and each extracted frame must be saved at its path. Explain when a reviewed video needs no frames. Audio has `frames: []` and no frame-directory requirement.
+For video, read `references/visual-evidence.md`, review the full visual timeline, and retain the smallest complete set covering comprehension-relevant visual units. List each frame's timestamp and related blocks in `structure.json`; the script assigns stable `F...` IDs and relative `assets/frames/` paths. Write the frames with the frame script described in `references/visual-evidence.md`. Explain when a reviewed video needs no frames. Audio has `frames: []` and no frame-directory requirement.
 
 ## 6. Validate and publish
 

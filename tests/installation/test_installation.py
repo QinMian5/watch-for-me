@@ -61,6 +61,15 @@ class InstallationTests(unittest.TestCase):
             },
         )
 
+    def test_platform_guides_route_only_online_sources(self) -> None:
+        manifest = yaml.safe_load(
+            (self.skills / "media-shared/media-source-map/manifest.yaml").read_text()
+        )
+        platform = manifest["axes"]["source_platform"]
+        self.assertIn(platform["applies_to"], manifest["axes"]["source_format"]["values"])
+        self.assertNotIn("default", platform)
+        self.assertIn("bilibili", platform["values"])
+
     def test_installed_skills_carry_no_tests(self) -> None:
         self.assertEqual(sorted(self.skills.rglob("tests")), [])
         self.assertEqual(sorted(self.skills.rglob("test_*.py")), [])
@@ -86,6 +95,8 @@ class InstallationTests(unittest.TestCase):
             "media-shared/media-source-map/scripts/validate_source_map.py",
             "media-shared/media-source-map/scripts/assemble_source_map.py",
             "media-shared/media-source-map/scripts/summarize_online_source.py",
+            "media-shared/media-source-map/scripts/acquire_online_media.py",
+            "media-shared/media-source-map/scripts/extract_frames.py",
             "media-shared/media-render/scripts/render_bundle.py",
             "media-shared/media-render/scripts/write_reader_copy.py",
             "media-shared/media-transcription/scripts/transcribe_faster_whisper.py",

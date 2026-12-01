@@ -1,61 +1,55 @@
 # Source: online video
 
-The user provided one online video URL that `yt-dlp` can inspect.
+The user provided one online video URL that `yt-dlp` can inspect, and no Platform Guide matched its Source Platform. This fragment covers the whole acquisition; a matched Platform Guide replaces it.
 
 - Preserve the original URL as the source identity and keep downloads in the task-owned workspace.
 - Set `COOKIE_BROWSER` from the resolved `cookie_browser` configuration. Cookie data remains in the selected browser profile.
-- Run `yt-dlp` with its `default` extra, which supplies the YouTube challenge solver, and with Node.js as the JavaScript runtime that executes it.
-- Read the source title before resolving the task paths:
+- Every request goes through the shared acquisition script. It runs `yt-dlp` with its `default` extra and Node.js as the JavaScript runtime, tries the attempts listed in `--attempts` in order, verifies downloaded media, and appends each run to `$WORK_DIR/acquisition.json`. Each run also prints one JSON line with `outcome`, `failure`, `path`, and one entry per attempt. Never write a downloader of your own.
 
 ```bash
-uvx --from "yt-dlp[default]" yt-dlp --js-runtimes node \
-  --cookies-from-browser "$COOKIE_BROWSER" --no-playlist --print "%(title)s" "$URL"
+ACQUIRE="$SOURCE_MAP_ROOT/scripts/acquire_online_media.py"
+```
+
+- Read the source title before resolving the task paths. The `title` field of the printed line holds it:
+
+```bash
+uv run --no-project --python 3.12 -- python "$ACQUIRE" title "$URL" \
+  --attempts cookie --cookie-browser "$COOKIE_BROWSER"
 ```
 
 - Save the full metadata in `WORK_DIR` and read its summary:
 
 ```bash
-uvx --from "yt-dlp[default]" yt-dlp --js-runtimes node \
-  --cookies-from-browser "$COOKIE_BROWSER" --no-playlist --dump-single-json "$URL" > "$WORK_DIR/source.json"
+uv run --no-project --python 3.12 -- python "$ACQUIRE" metadata "$URL" --work-dir "$WORK_DIR" \
+  --attempts cookie --cookie-browser "$COOKIE_BROWSER"
 uv run --no-project -- python "$SOURCE_MAP_ROOT/scripts/summarize_online_source.py" "$WORK_DIR/source.json"
 ```
 
 - The summary gives title, stable extractor ID, duration, license, chapters, original-language subtitle candidates, and original-audio and video formats, with manual subtitles and automatic captions kept distinct. It leaves out URLs, translated tracks, dubbed audio, and storyboards, and counts what it left out. When the source language is unknown, it keeps every candidate. `source.json` keeps the full inventory until task cleanup; query a specific field from it when the summary is not enough, and never print the whole file.
-- When common source preparation selects a manual subtitle, download its exact language tag:
+- When common source preparation selects a subtitle, download its exact language tag; `--kind` is `manual` for a platform subtitle and `automatic` for an automatic caption. The printed `path` is the subtitle file:
 
 ```bash
-uvx --from "yt-dlp[default]" yt-dlp --js-runtimes node \
-  --cookies-from-browser "$COOKIE_BROWSER" --no-playlist -q --no-progress --skip-download \
-  --write-subs --sub-langs "$LANGUAGE_TAG" --sub-format "vtt/srt/best" \
-  -o "$WORK_DIR/source.%(id)s.%(ext)s" "$URL"
+uv run --no-project --python 3.12 -- python "$ACQUIRE" subtitle "$URL" --work-dir "$WORK_DIR" \
+  --language "$LANGUAGE_TAG" --kind manual --attempts cookie --cookie-browser "$COOKIE_BROWSER"
 ```
 
-- When it selects an automatic caption, download that candidate separately:
+- Materialize the selected visual format by ID, and the selected audio format when separate audio is required. The script accepts a file only when ffprobe finds the streams the format declares, the duration matches the metadata within max(1 s, 0.5%), and FFmpeg decodes it completely. The printed `path` is the verified file:
 
 ```bash
-uvx --from "yt-dlp[default]" yt-dlp --js-runtimes node \
-  --cookies-from-browser "$COOKIE_BROWSER" --no-playlist -q --no-progress --skip-download \
-  --write-auto-subs --sub-langs "$LANGUAGE_TAG" --sub-format "vtt/srt/best" \
-  -o "$WORK_DIR/source.%(id)s.%(ext)s" "$URL"
+uv run --no-project --python 3.12 -- python "$ACQUIRE" media "$URL" --work-dir "$WORK_DIR" \
+  --format "$VIDEO_FORMAT_ID" --role visual --source-json "$WORK_DIR/source.json" \
+  --attempts cookie --cookie-browser "$COOKIE_BROWSER"
+uv run --no-project --python 3.12 -- python "$ACQUIRE" media "$URL" --work-dir "$WORK_DIR" \
+  --format "$AUDIO_FORMAT_ID" --role audio --source-json "$WORK_DIR/source.json" \
+  --attempts cookie --cookie-browser "$COOKIE_BROWSER"
 ```
 
-- The subtitle lands at `$WORK_DIR/source.<id>.<LANGUAGE_TAG>.<ext>`.
-- Materialize the selected visual format by ID. The command prints only the downloaded path, plus any warnings or errors:
+## When a run fails
 
-```bash
-uvx --from "yt-dlp[default]" yt-dlp --js-runtimes node \
-  --cookies-from-browser "$COOKIE_BROWSER" --no-playlist -q --no-progress \
-  --print after_move:filepath -f "$VIDEO_FORMAT_ID" \
-  -o "$WORK_DIR/visual.%(format_id)s.%(ext)s" "$URL"
-```
+The printed `failure` decides the next step:
 
-- When separate audio is required, materialize its selected format by ID:
+- `media_denied` or `media_invalid`: choose another suitable format from the summary and run `media` again with it. The record keeps both runs. When no suitable format is left, stop.
+- `subtitle_failed`: continue without that track; common source preparation falls back to ASR.
+- `metadata_failed`, `login_required`, or `tool_unavailable`: stop.
 
-```bash
-uvx --from "yt-dlp[default]" yt-dlp --js-runtimes node \
-  --cookies-from-browser "$COOKIE_BROWSER" --no-playlist -q --no-progress \
-  --print after_move:filepath -f "$AUDIO_FORMAT_ID" \
-  -o "$WORK_DIR/audio.%(format_id)s.%(ext)s" "$URL"
-```
-
-- If a selected media format fails, choose another suitable format from the summary and record the fallback.
+To stop, report the failure class and the last printed run line, then end acquisition. Supplying local media, fixing a login, and retrying later belong to the caller.

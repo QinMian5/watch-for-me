@@ -11,6 +11,14 @@ out_of_scope: Requirements, implementation details, architecture decisions, tool
 An audio or video source selected for faithful reading and content-specific organization. Audio supplies spoken and other audible evidence; video may additionally supply visual evidence.
 _Avoid_: Video as an umbrella term, Transcript
 
+**Source Platform**:
+The site that hosts an online Media Source, such as Bilibili or YouTube. Platforms differ in how their media can be acquired; the Media Source is the one recording, the Source Platform is where it lives.
+_Avoid_: source (for the site), channel, provider
+
+**Platform Guide**:
+The self-contained acquisition guidance for one Source Platform: everything an agent needs to obtain that platform's metadata, timed text, and media without consulting another acquisition guide. An online Media Source whose Source Platform has no Platform Guide follows the generic online guidance.
+_Avoid_: source document, site override
+
 **Media Source Map**:
 The canonical, time-grounded bilingual evidence representation of one Media Source, including source blocks, speaker attribution, sections, confidence, and limitations. Visual Evidence belongs to this same map when available. It comes with a generated text projection for agents to read; the JSON is authoritative.
 _Avoid_: separate Audio Evidence Map and Media Source Map, Raw ASR, Reader

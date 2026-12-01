@@ -52,6 +52,6 @@ When a field the selected route needs is missing or fails validation, run `setup
 - A `whisper.cpp` `asr.executable` is resolved as its existing absolute path.
 - A faster-whisper `asr.model_cache` is resolved as its absolute path and passed to the adapter through `--model-cache`.
 
-Configuration stores the browser selector used by `yt-dlp`; cookie data remains in the browser profile. Set `COOKIE_BROWSER` from `cookie_browser` for the online-video route.
+Configuration stores the browser selector used by `yt-dlp`; cookie data remains in the browser profile. Set `COOKIE_BROWSER` from `cookie_browser` for an online source, whether its Platform Guide or the online-video fragment applies.
 
 `target_language` controls translations, translated section titles, and explanatory labels stored in `source_map.json`. Normalize language tags to lowercase and replace `_` with `-`. Compare primary subtags to decide whether a source block needs translation. Compare the complete normalized target-language tag when deciding whether an existing source map can be reused unchanged. When an explicit map or bundle is supplied without a target-language override, use the map's stored target language.

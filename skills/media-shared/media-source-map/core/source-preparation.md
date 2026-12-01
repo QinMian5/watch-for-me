@@ -8,7 +8,7 @@ Resolve `MEDIA_DIR` as `<output_root>/<media-name>/`. Use the online source titl
 
 Create `WORK_DIR` as step 1 of `core/workflow.md` describes once `MEDIA_DIR` is resolved. Keep original local inputs unchanged and place downloads, conversions, raw ASR, diarization, and alignment artifacts only in this workspace.
 
-Use `uvx --from static-ffmpeg static_ffmpeg` and `uvx --from static-ffmpeg static_ffprobe` for media operations. These commands cache platform binaries; obtain binary paths with `static_ffmpeg_paths` when a downstream command needs an explicit path.
+Use `uvx --from static-ffmpeg static_ffmpeg` and `uvx --from static-ffmpeg static_ffprobe` for media operations, never an FFmpeg found on `PATH`, which may lack encoders the bundle needs. These commands cache platform binaries; obtain binary paths with `static_ffmpeg_paths` when a downstream command needs an explicit path. The online acquisition and frame scripts resolve the same build themselves and stop with `tool_unavailable` or exit status 2 when it is missing.
 
 Run the selected source fragment, then probe the acquired or local `MEDIA_PATH`:
 
