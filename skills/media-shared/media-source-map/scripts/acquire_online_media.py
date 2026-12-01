@@ -176,7 +176,19 @@ def expected_streams(info: dict | None, format_id: str, role: str) -> set[str]:
 def verify_media(
     path: Path, tools: dict[str, str], wanted: set[str], duration: float | None, timeout: float
 ) -> tuple[bool, dict]:
-    """Probe streams and duration, then decode the audio and video streams completely."""
+    """Probe streams and duration, then decode the audio and video streams completely.
+
+    A probe or decode that outlasts the attempt budget fails verification like any other check.
+    """
+    try:
+        return check_media(path, tools, wanted, duration, timeout)
+    except subprocess.TimeoutExpired as exc:
+        return False, {"verify_timeout": f"{Path(str(exc.cmd[0])).name} over {timeout:g} s"}
+
+
+def check_media(
+    path: Path, tools: dict[str, str], wanted: set[str], duration: float | None, timeout: float
+) -> tuple[bool, dict]:
     probe = subprocess.run(
         [
             tools["ffprobe"],

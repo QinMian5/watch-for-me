@@ -299,6 +299,23 @@ class AcquisitionTests(unittest.TestCase):
         self.assertNotIn("media.mp4", json.dumps(record))
 
 
+class VerifyTests(unittest.TestCase):
+    def test_slow_probe_fails_verification_instead_of_raising(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            slow = Path(temporary) / "slow-probe"
+            slow.write_text("#!/bin/sh\nsleep 5\n", encoding="utf-8")
+            slow.chmod(0o755)
+            media = Path(temporary) / "visual.mp4"
+            media.write_bytes(b"x")
+
+            ok, checks = MODULE.verify_media(
+                media, {"ffprobe": str(slow), "ffmpeg": str(slow)}, {"video"}, None, 0.5
+            )
+
+        self.assertFalse(ok)
+        self.assertEqual(checks, {"verify_timeout": "slow-probe over 0.5 s"})
+
+
 class ClassifyTests(unittest.TestCase):
     def test_login_messages_stop_the_run(self) -> None:
         for message in (
