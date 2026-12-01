@@ -161,7 +161,10 @@ def static_ffmpeg_paths() -> dict[str, str]:
 def expected_streams(info: dict | None, format_id: str, role: str) -> set[str]:
     """Streams the selected format declares; the role decides when metadata is silent."""
     wanted: set[str] = set()
-    formats = {fmt.get("format_id"): fmt for fmt in (info or {}).get("formats") or []}
+    info = info or {}
+    # Single-format extractors store the playable format at the top level.
+    listed = info.get("formats") or ([info] if info.get("format_id") else [])
+    formats = {fmt.get("format_id"): fmt for fmt in listed}
     for part in format_id.split("+"):
         fmt = formats.get(part)
         if fmt is None:

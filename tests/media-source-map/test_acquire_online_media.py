@@ -316,6 +316,21 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(checks, {"verify_timeout": "slow-probe over 0.5 s"})
 
 
+class ExpectedStreamsTests(unittest.TestCase):
+    def test_listed_format_declares_its_streams(self) -> None:
+        info = {"formats": [{"format_id": "30032", "vcodec": "avc1", "acodec": "none"}]}
+
+        self.assertEqual(MODULE.expected_streams(info, "30032", "audio"), {"video"})
+
+    def test_top_level_single_format_declares_its_streams(self) -> None:
+        info = {"format_id": "mp4", "vcodec": "avc1", "acodec": "mp4a.40.2"}
+
+        self.assertEqual(MODULE.expected_streams(info, "mp4", "visual"), {"video", "audio"})
+
+    def test_role_decides_when_metadata_is_silent(self) -> None:
+        self.assertEqual(MODULE.expected_streams(None, "0", "visual"), {"video"})
+
+
 class ClassifyTests(unittest.TestCase):
     def test_login_messages_stop_the_run(self) -> None:
         for message in (
