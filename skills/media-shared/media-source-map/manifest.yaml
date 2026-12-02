@@ -11,6 +11,17 @@ axes:
       local-video: fragments/source/local-video.md
       local-audio: fragments/source/local-audio.md
     multi: false
+  source_platform:
+    applies_to: online-video
+    detect: |
+      For an online-video source, match the URL's host to a Source Platform:
+      bilibili for bilibili.com (including www. and m.) and b23.tv short links.
+      A matched Platform Guide replaces the online-video fragment: read the guide
+      alone. When no platform matches, select nothing here and read the
+      online-video fragment.
+    values:
+      bilibili: fragments/platform/bilibili.md
+    multi: false
 references:
   on_demand:
     - condition: building or translating a source map

@@ -286,9 +286,9 @@ def build_speakers(structure: Structure, diarization: dict | None) -> tuple[list
     return speakers, turns, {key: diarization[key] for key in keys}
 
 
-def build_frames(structure: Structure) -> list[dict]:
+def build_frames(plans: Sequence[FramePlan]) -> list[dict]:
     frames = []
-    for number, plan in enumerate(structure.frames, 1):
+    for number, plan in enumerate(plans, 1):
         ms = timestamp_milliseconds(plan.timestamp)
         frames.append(
             {
@@ -298,7 +298,7 @@ def build_frames(structure: Structure) -> list[dict]:
                 "related_blocks": plan.related_blocks,
             }
         )
-    times = [timestamp_milliseconds(plan.timestamp) for plan in structure.frames]
+    times = [timestamp_milliseconds(plan.timestamp) for plan in plans]
     if times != sorted(times):
         raise AssemblyError("frames must be listed in timeline order")
     return frames
@@ -349,7 +349,7 @@ def assemble(
         "diarization": diarization_meta,
         "sections": build_sections(structure, built),
         "blocks": built,
-        "frames": build_frames(structure),
+        "frames": build_frames(structure.frames),
         "limitations": [item.model_dump(mode="json") for item in structure.limitations],
     }
     apply_translations(source_map, translations)

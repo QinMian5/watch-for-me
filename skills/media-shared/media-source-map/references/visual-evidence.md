@@ -21,6 +21,13 @@ Match review to reading type:
 - keep materially distinct diagrams, charts, tables, demonstrations, interfaces, objects, or scenes
 - use the smallest set covering every qualifying visual unit
 
-List each frame's timestamp and related `S...` blocks in `structure.json`, in timeline order, as `references/assembly.md` describes. The script assigns `F...` IDs and `assets/frames/` paths; save each extracted frame at its path under `MEDIA_DIR`.
+List each frame's timestamp and related `S...` blocks in `structure.json`, in timeline order, as `references/assembly.md` describes. The assembly script assigns `F...` IDs and `assets/frames/` paths. Write every listed frame to its path with the frame script, which uses the static-ffmpeg build's WebP encoder and probes each written image:
+
+```bash
+uv run --no-project --python 3.12 --with pydantic -- python \
+  "$SOURCE_MAP_ROOT/scripts/extract_frames.py" "$VISUAL_INPUT" "$WORK_DIR/structure.json" "$MEDIA_DIR"
+```
+
+It prints one line per frame and marks a failed frame with `error`. Move or drop a failed frame's timestamp in `structure.json` and run it again. Do not extract frames with another FFmpeg or image library.
 
 The shared map establishes evidence relationships. The Reader can render the complete qualifying set; the Notes can select the subset that supports its compact synthesis.
