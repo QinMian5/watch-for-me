@@ -171,7 +171,7 @@ class NormalizeTimedTextTests(unittest.TestCase):
         self.assertNotIn("words", result["transcription"][0])
         self.assertEqual(result["timing"], "cue")
 
-    def test_whisper_json_is_numbered_without_changing_text(self) -> None:
+    def test_asr_json_is_numbered_without_changing_text(self) -> None:
         payload = {
             "transcription": [
                 {"offsets": {"from": 0, "to": 900}, "text": " So  it begins"},

@@ -30,7 +30,7 @@ uvx --from static-ffmpeg static_ffmpeg -i "$MEDIA_PATH" \
   -map "0:$SUBTITLE_STREAM_INDEX" -c:s webvtt "$WORK_DIR/subtitle.vtt"
 ```
 
-Use the qualifying track when one exists; otherwise the transcript comes from ASR. Record the source as `media.transcript_provenance`: `platform-manual`, `platform-auto`, `sidecar`, `embedded`, or `whisper-asr`. Audio is still required for acoustic speaker attribution even when subtitles supply text. Reuse the source's audio or acquire a matching online audio format when needed.
+Use the qualifying track when one exists; otherwise the transcript comes from ASR. Record the source as `media.transcript_provenance`: `platform-manual`, `platform-auto`, `sidecar`, `embedded`, or `qwen-asr`. Audio is still required for acoustic speaker attribution even when subtitles supply text. Reuse the source's audio or acquire a matching online audio format when needed.
 
 Read `../media-transcription/manifest.yaml` and its always-loaded workflow. Pass `AUDIO_INPUT`, its probed `AUDIO_STREAM_INDEX`, `WORK_DIR`, the selected track or the ASR route, and configured runtime values. Complete shared audio preparation, applicable ASR, diarization, and alignment; speakers are decided per block in step 4 of `core/workflow.md`.
 

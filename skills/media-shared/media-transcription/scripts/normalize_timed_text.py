@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Normalize captions, subtitle sidecars, and Whisper JSON into ordered, numbered cues.
+"""Normalize captions, subtitle sidecars, and Qwen JSON into ordered, numbered cues.
 
-The output keeps the Whisper segment shape read by align_speakers.py and adds a stable
+The output keeps the timed segment shape read by align_speakers.py and adds a stable
 `C0001` ID per cue. Rolling-caption repeats are removed line by line. Inline caption
 word timestamps become `words`; a cue without them carries cue-level timing only.
 """
@@ -173,15 +173,16 @@ def normalize_subtitles(text: str) -> tuple[list[dict[str, Any]], dict[str, int]
     return segments, stats
 
 
-def normalize_whisper(payload: dict[str, Any]) -> list[dict[str, Any]]:
+def normalize_asr(payload: dict[str, Any]) -> list[dict[str, Any]]:
     transcription = payload.get("transcription")
     if not isinstance(transcription, list):
-        raise ValueError("Whisper JSON must contain a transcription array")
+        raise ValueError("Qwen JSON must contain a transcription array")
     return [
         {
             "start": item["offsets"]["from"],
             "end": item["offsets"]["to"],
             "text": " ".join(item["text"].split()),
+            **{key: item[key] for key in ("words", "timing", "source") if key in item},
         }
         for item in transcription
         if item["text"].strip()
@@ -191,13 +192,13 @@ def normalize_whisper(payload: dict[str, Any]) -> list[dict[str, Any]]:
 def normalize(path: Path) -> dict[str, Any]:
     content = path.read_text(encoding="utf-8-sig")
     if path.suffix.lower() == ".json":
-        source_format, stats = "whisper-json", {}
-        segments = normalize_whisper(json.loads(content))
+        source_format, stats = "asr-json", {}
+        segments = normalize_asr(json.loads(content))
     elif path.suffix.lower() in {".vtt", ".srt"}:
         source_format = path.suffix.lower()[1:]
         segments, stats = normalize_subtitles(content)
     else:
-        raise ValueError("timed text must be .vtt, .srt, or Whisper .json; convert other formats")
+        raise ValueError("timed text must be .vtt, .srt, or Qwen .json; convert other formats")
     if not segments:
         raise ValueError("timed text contains no non-empty cues")
     previous_start = -1
@@ -217,8 +218,9 @@ def normalize(path: Path) -> dict[str, Any]:
             "offsets": {"from": segment["start"], "to": segment["end"]},
             "text": segment["text"],
         }
-        if "words" in segment:
-            cue["words"] = segment["words"]
+        for field in ("words", "timing", "source"):
+            if field in segment:
+                cue[field] = segment[field]
         transcription.append(cue)
     return {
         "source_format": source_format,

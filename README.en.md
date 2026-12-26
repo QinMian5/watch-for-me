@@ -58,7 +58,7 @@ Tell your agent:
 Use setup-watch-for-me to configure this environment.
 ```
 
-Setup asks for the scope (your user account or one repository), the target language, the output folder (default `media`), and the transcription quality, lists the setup actions, and runs them after you confirm.
+Setup asks for the scope (your user account or one repository), the target language, the output folder (default `media`), lists the setup actions, and runs them after you confirm.
 
 The speaker detection model needs Hugging Face access. Setup gives you a command to run in your own terminal: it opens the sign-in, model conditions, and token pages in turn, says what to do on each, then asks for a read token in the terminal. The token is not saved; keep it out of chat.
 

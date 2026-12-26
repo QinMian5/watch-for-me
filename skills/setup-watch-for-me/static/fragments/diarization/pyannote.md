@@ -8,7 +8,7 @@ Use a dedicated uv environment with Python 3.12 and `pyannote.audio==4.0.7`. The
 
 ```bash
 uv venv --python 3.12 "$DIARIZATION_ROOT/runtime"
-uv pip install --python "$DIARIZATION_ROOT/runtime/bin/python" 'pyannote.audio==4.0.7'
+uv pip install --python "$DIARIZATION_ROOT/runtime/bin/python" 'pyannote.audio==4.0.7' 'sherpa-onnx==1.13.8' 'sherpa-onnx-core==1.13.8'
 ```
 
 On Windows use `runtime/Scripts/python.exe`. Bind the platform-specific executable as `DIARIZATION_PYTHON` for subsequent commands.
@@ -27,22 +27,22 @@ The helper downloads a complete pinned snapshot, writes its resolved revision an
 
 ## Device and verification
 
-Prefer a verified GPU profile unless the user requests CPU. Check availability in `DIARIZATION_PYTHON`: try `cuda` when `torch.cuda.is_available()` is true, otherwise `mps` on Apple Silicon when `torch.backends.mps.is_available()` is true, otherwise `cpu`. Whisper's device choice remains independent; its Metal/Core ML profile is not a pyannote device value.
+Prefer a verified GPU profile unless the user requests CPU. Check availability in `DIARIZATION_PYTHON`: try `cuda` when `torch.cuda.is_available()` is true, otherwise `mps` on Apple Silicon when `torch.backends.mps.is_available()` is true, otherwise `cpu`. Choose the diarization device independently from Qwen. CAM++ runs on the CPU.
 
-Create a unique setup workspace with `mktemp -d` and keep its absolute path as `SETUP_STAGE`. Download the sample into it: `samples/jfk.wav` from `ggml-org/whisper.cpp` at a pinned commit, an 11-second single-speaker clip of public-domain speech, already mono 16 kHz PCM and served without credentials. Run the shared adapter on it with the local model, the `revision` from `snapshot.json`, and an explicit `--device`:
+Set `MODEL_ROOT` to the persistent audio-models directory from the Qwen setup, including on the subtitle route. Use the CAM++ file from the verified Audio Core installation at `$MODEL_ROOT/campp/campp.onnx`, or copy its `.runtime/speakers/campp/campp.onnx` into that persistent directory. For standalone installations use an existing local CAM++ file with SHA-256 `f682b514c05d947ee3fa91cd6ec6c5c7543479a128373fa29b1faedccd21fd11`. If missing, report the required file and leave speaker setup incomplete. Bind its absolute path to `CAMPP_MODEL`.
+
+Use a task-owned `SETUP_STAGE` with the same clear, single-speaker PCM check file as the ASR check. Exercise both models:
 
 ```bash
-curl -fsSL -o "$SETUP_STAGE/jfk.wav" \
-  https://raw.githubusercontent.com/ggml-org/whisper.cpp/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav
 "$DIARIZATION_PYTHON" "$MEDIA_SHARED_ROOT/media-transcription/scripts/diarize.py" \
-  "$SETUP_STAGE/jfk.wav" \
+  "$CHECK_AUDIO" --campp "$CAMPP_MODEL" \
   --model "$DIARIZATION_ROOT/community-1" \
   --revision <snapshot-revision> \
   --device <device> \
   --output "$SETUP_STAGE/diarization.json"
 ```
 
-The adapter moves the pipeline to that device, reports it, forces offline Hugging Face mode, and disables Hugging Face and pyannote telemetry. MPS runs disable automatic unsupported-operator CPU fallback. The profile passes when the adapter exits successfully, its `Diarization device:` log line names the selected device, and `diarization.json` parses with that `device`, `speaker_count` of at least 1, non-empty `turns` and `exclusive_turns`, finite ordered timestamps within the clip, and every turn speaker listed in `speakers`. This sample run, beyond an availability check or import, is what establishes working inference. Remove `SETUP_STAGE` afterwards, then verify it is absent.
+The adapter moves the pipeline to that device, reports it, forces offline Hugging Face mode, and disables Hugging Face and pyannote telemetry. MPS runs disable automatic unsupported-operator CPU fallback. The profile passes when the adapter exits successfully, its `Diarization device:` log line names the selected device, and `diarization.json` parses with that `device`, `speaker_count` of at least 1, non-empty `turns` and `exclusive_turns`, finite ordered timestamps within the clip, every turn speaker listed in `speakers`, and an empty `campp.review` on the clear sample. This sample run, beyond an availability check or import, is what establishes working inference. Remove `SETUP_STAGE` afterwards, then verify it is absent.
 
 If a GPU is unavailable or its sample inference fails, report the cause and verify a separate CPU run on the same sample before saving `device: cpu`. When the user asked for GPU only, report setup as incomplete instead. Later transcription uses the configured device and reports its failures. An MPS profile still runs preprocessing and clustering on CPU; a passing sample shows that it works, while accuracy and speed vary by recording.
 
@@ -51,6 +51,7 @@ When changing only the device, reuse the pinned local model and runtime, preserv
 ```yaml
 diarization:
   backend: pyannote.audio
+  campp: /absolute/audio-models/campp/campp.onnx
   executable: /absolute/watch-for-me/pyannote/runtime/bin/python
   model: /absolute/watch-for-me/pyannote/community-1
   revision: 3533c8cf8e369892e6b79ff1bf80f7b0286a54ee

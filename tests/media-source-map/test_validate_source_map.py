@@ -81,6 +81,26 @@ def valid_source_map() -> dict:
 
 
 class MediaSourceMapValidatorTests(unittest.TestCase):
+    def test_qwen_provenance_round_trip(self) -> None:
+        source_map = valid_source_map()
+        media = source_map["media"]
+        media.update(
+            transcript_provenance="qwen-asr",
+            asr={
+                "backend": "qwen3-mlx",
+                "model": "Qwen3-ASR-1.7B",
+                "device": "metal",
+                "compute_type": "bfloat16",
+                "detected_language": "en",
+                "parameters": {"aligner": "Qwen3-ForcedAligner-0.6B", "vad": "silero-v6.2"},
+            },
+        )
+        parsed = MODULE.validate_source_map_json(json.dumps(source_map))
+        self.assertEqual(parsed.media.asr.parameters, media["asr"]["parameters"])
+        media["transcript_provenance"] = "platform-auto"
+        with self.assertRaisesRegex(ValidationError, "qwen-asr"):
+            MODULE.validate_source_map_json(json.dumps(source_map))
+
     def test_accepts_valid_source_map(self) -> None:
         parsed = MODULE.validate_source_map_json(json.dumps(valid_source_map()))
         self.assertEqual(parsed.blocks[0].id, "S001")

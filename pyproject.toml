@@ -27,7 +27,7 @@ extra-paths = [
 
 [tool.ty.analysis]
 # Heavy model runtimes live in setup's own environments, not the development one.
-allowed-unresolved-imports = ["torch", "pyannote.**", "faster_whisper", "huggingface_hub"]
+allowed-unresolved-imports = ["torch", "pyannote.**", "numpy", "sherpa_onnx", "qwen_asr", "mlx.**", "mlx_audio.**", "huggingface_hub"]
 
 [tool.ruff]
 line-length = 100

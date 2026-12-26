@@ -13,8 +13,8 @@ uvx --from static-ffmpeg static_ffmpeg -hide_banner -loglevel error \
 Set `PREPARED_AUDIO` to this WAV and verify its duration against the source. Separate online audio must represent the same selected part and time origin; resolve offsets before combining evidence if durations or origins disagree.
 
 - When the caller has a complete original-language timed-text track, retain its provenance. Convert an `.ass` track to WebVTT with ffmpeg first.
-- Otherwise load `references/whisper.md` and the selected ASR fragment. Both backends consume `PREPARED_AUDIO` and return normalized JSON/SRT with source-relative timings.
-- Bind `TIMED_TEXT` to the selected `.vtt`/`.srt` track or `$WORK_DIR/transcript.json`, and normalize it into numbered cues:
+- Otherwise load `references/qwen.md` and the selected ASR fragment. Both backends consume `PREPARED_AUDIO` and return aligned Qwen JSON with source-relative timings.
+- Bind `TIMED_TEXT` to the selected `.vtt`/`.srt` track or `$WORK_DIR/transcript.json`, and normalize it into numbered cues. If ASR returns no utterances, verify silence or missing speech first. For verified silence use the no-speech route without cue normalization:
 
 ```bash
 uv run --no-project --python 3.12 -- python \

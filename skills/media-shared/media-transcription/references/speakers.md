@@ -6,6 +6,7 @@ Resolve these configured values and pass the verified device explicitly:
 - `DIARIZATION_MODEL`: `diarization.model`
 - `DIARIZATION_REVISION`: `diarization.revision`
 - `DIARIZATION_DEVICE`: `diarization.device`
+- `CAMPP_MODEL`: `diarization.campp`
 
 Missing model access, an unverified runtime, or an unavailable configured device is handled as `media-source-map/core/configuration.md` describes; transcription stays on the configured device. The local model groups voices; user identity hints and conversational evidence map those groups to names.
 
@@ -14,7 +15,7 @@ Use a supplied actual speaker count as `--num-speakers`. Otherwise pass supplied
 ```bash
 "$DIARIZATION_PYTHON" "$TRANSCRIPTION_ROOT/scripts/diarize.py" "$PREPARED_AUDIO" \
   --model "$DIARIZATION_MODEL" --revision "$DIARIZATION_REVISION" \
-  --device "$DIARIZATION_DEVICE" --output "$WORK_DIR/diarization.json"
+  --device "$DIARIZATION_DEVICE" --campp "$CAMPP_MODEL" --output "$WORK_DIR/diarization.json"
 
 uv run --no-project --python 3.12 -- python \
   "$TRANSCRIPTION_ROOT/scripts/align_speakers.py" \
@@ -23,6 +24,8 @@ uv run --no-project --python 3.12 -- python \
 ```
 
 The normalized diarization contains stable `SPK...` IDs, regular turns that preserve simultaneous speech, exclusive turns for boundary review, model provenance, and a prepared-audio hash. The alignment report supplies, per cue ID, provisional assignments, candidate voices, and clipped turn views. `needs_review`, a null assignment, and the 80% coverage threshold mark places for further judgment; final speaker decisions come from the review below. Decoder overshoot up to 100 ms is clamped to measured duration; larger mismatches fail validation. Zero-duration cues retain their text and require review.
+
+CAM++ runs on the CPU, using up to 60 seconds of non-overlapping solo speech per speaker. Under three seconds, unstable halves, invalid embeddings or similar groups require review. `campp_review` gives the reason. Window-only timing also requires review. Preserve the original groups and check these cases against the recording. The vectors remain in memory for this source only. Never enroll a person, compare across media, or write embeddings to disk.
 
 ## Resolve each block's speaker
 

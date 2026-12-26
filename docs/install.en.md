@@ -40,15 +40,15 @@ Installing adds the skills. Setup prepares the local transcription and speaker a
 
 Tell your agent: `Use setup-watch-for-me to configure this environment.` Agents name a skill in different ways: for example `/watch-for-me:setup-watch-for-me` in Claude Code and `$setup-watch-for-me` in Codex.
 
-Setup asks for any choice your request did not already supply: whether the settings apply to your user account or one repository, the target language, the output folder (default `media`), and transcription quality. The `balanced` profile uses Large V3 Turbo; `maximum` uses Large V3. It lists the setup actions for your confirmation before running them.
+Setup asks for any choice your request did not already supply: whether the settings apply to your user account or one repository, the target language, the output folder (default `media`). It lists the setup actions for your confirmation before running them.
 
 ## Prerequisites
 
-- Apple Silicon: the Whisper setup needs full Xcode with its command-line tools selected, Homebrew, and at least 10 GB of free disk space. It builds whisper.cpp with Metal and Core ML.
-- Intel Macs, Linux, and Windows: setup uses faster-whisper. It checks NVIDIA CUDA support on Linux and Windows and otherwise uses a CPU profile. The maximum-quality CPU profile is resource intensive.
+- Apple Silicon uses native arm64 Python with MLX. Intel Macs require a local x86-64 Linux VM. Other hosts use official Qwen PyTorch on CUDA or CPU. Both routes use Qwen3-ASR-1.7B, ForcedAligner-0.6B and Silero v6.2 without removing silence.
+- Speaker review requires the pinned CAM++ file. It checks groups within one media source and never stores voiceprints.
 - Speaker detection uses local `pyannote.audio` and [Community-1](https://huggingface.co/pyannote/speaker-diarization-community-1). The model needs Hugging Face access: setup gives you a command to run in your own terminal. It opens the sign-in, model conditions, and token pages in turn, says what to do on each, then asks for a read token; it works the same on macOS and Windows. Keep the token out of chat. The download helper does not save it in configuration or Hugging Face login storage.
 
-Verified on macOS (Apple Silicon) and Windows. Linux and Intel Macs have their own setup route but are not yet tested.
+Model inference has been checked on Apple Silicon with MLX, PyTorch CPU and MPS diarization. Verify each other host before saving its configuration.
 
 Setup uses `uv` for Python environments and dependencies, and can install it if needed. Models and runtimes stay outside your repository. Speaker detection has its own device setting: verified CUDA or Apple Silicon MPS where available, or an explicitly selected or sample-tested CPU profile. If the configured device fails, setup reports the failure and does not switch to CPU on its own.
 
@@ -58,4 +58,4 @@ Online video uses `yt-dlp`. The agent asks which browser profile to read cookies
 
 ## What runs locally
 
-Whisper transcription and speaker detection run locally. The agent reads the resulting text to translate it, build the source map, and write the notes, so that part uses your agent's own model. Once downloaded, the speaker model runs offline from a pinned local snapshot with telemetry disabled.
+Qwen transcription and speaker detection run locally. The agent reads the resulting text to translate it, build the source map, and write the notes, so that part uses your agent's own model. Once downloaded, the speaker model runs offline from a pinned local snapshot with telemetry disabled.
