@@ -2,7 +2,7 @@
 
 中文 | [English](configuration.en.md) · [返回 README](../README.md)
 
-想改语言、输出位置、转写质量或设备配置，再运行一次 `setup-watch-for-me`。请求里给的设置优先于仓库设置，仓库设置优先于用户设置。
+想改语言、输出位置或设备配置，再运行一次 `setup-watch-for-me`。请求里给的设置优先于仓库设置，仓库设置优先于用户设置。
 
 | 范围 | 配置文件 |
 | --- | --- |
@@ -18,19 +18,21 @@
 这个例子只用来展示文件格式。setup 会写入你机器上验证过的路径和设备；下面的 `/absolute/...` 路径是占位符。
 
 ```yaml
-schema_version: 2
+schema_version: 3
 target_language: zh-CN
 output_root: media
 cookie_browser: null
 asr:
-  backend: faster-whisper
-  quality: balanced
-  model: large-v3-turbo
-  model_cache: /absolute/cache/watch-for-me/faster-whisper/large-v3-turbo
+  backend: qwen3-torch
+  executable: /absolute/data/watch-for-me/qwen/runtime/bin/python
+  model: Qwen3-ASR-1.7B
+  aligner: Qwen3-ForcedAligner-0.6B
+  model_root: /absolute/audio-models
   device: cuda
   compute_type: float16
 diarization:
   backend: pyannote.audio
+  campp: /absolute/audio-models/campp/campp.onnx
   executable: /absolute/data/watch-for-me/pyannote/runtime/bin/python
   model: /absolute/data/watch-for-me/pyannote/community-1
   revision: 3533c8cf8e369892e6b79ff1bf80f7b0286a54ee

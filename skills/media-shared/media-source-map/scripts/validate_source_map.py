@@ -47,8 +47,8 @@ class SourceMapModel(BaseModel):
 
 
 class AsrMetadata(SourceMapModel):
-    backend: Literal["whisper.cpp", "faster-whisper"]
-    quality: Literal["balanced", "maximum"]
+    backend: Literal["qwen3-mlx", "qwen3-torch", "whisper.cpp", "faster-whisper"]
+    quality: Literal["balanced", "maximum"] | None = None
     model: NonEmptyString
     device: NonEmptyString
     compute_type: NonEmptyString
@@ -71,6 +71,7 @@ class MediaMetadata(SourceMapModel):
         "platform-auto",
         "sidecar",
         "embedded",
+        "qwen-asr",
         "whisper-asr",
         "no-speech",
     ]
@@ -80,6 +81,15 @@ class MediaMetadata(SourceMapModel):
     def check_kind(self) -> Self:
         if (self.source_type == "local-audio") != (self.kind == "audio"):
             raise ValueError("media kind must match the source type")
+        if self.transcript_provenance == "qwen-asr":
+            if self.asr is None or self.asr.backend not in ("qwen3-mlx", "qwen3-torch"):
+                raise ValueError("Qwen provenance requires a matching ASR profile")
+        elif (
+            self.asr is not None
+            and self.asr.backend in ("qwen3-mlx", "qwen3-torch")
+            and self.transcript_provenance != "no-speech"
+        ):
+            raise ValueError("Qwen ASR must use qwen-asr provenance")
         return self
 
 

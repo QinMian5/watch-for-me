@@ -1,17 +1,17 @@
 name: media-transcription
-description: Prepare one shared audio timeline, run local Whisper and acoustic diarization, and validate their timestamped evidence.
+description: Prepare one shared audio timeline, run local Qwen and acoustic diarization, and validate their timestamped evidence.
 always_load:
   - core/workflow.md
 axes:
   asr_backend:
-    detect: Select only when original-language timed text is unavailable, using resolved asr.backend.
+    detect: Use qwen3-mlx on Apple Silicon and qwen3-torch on all other platforms for local ASR.
     values:
-      whisper.cpp: fragments/asr/whisper-cpp.md
-      faster-whisper: fragments/asr/faster-whisper.md
+      qwen3-mlx: fragments/asr/qwen.md
+      qwen3-torch: fragments/asr/qwen.md
     multi: false
 references:
   on_demand:
     - condition: running or verifying local ASR
-      path: references/whisper.md
+      path: references/qwen.md
     - condition: attributing speakers or processing an unknown speaker count
       path: references/speakers.md

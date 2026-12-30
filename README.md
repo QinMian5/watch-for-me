@@ -58,7 +58,7 @@ codex plugin add watch-for-me@watch-for-me
 用 setup-watch-for-me 配置这个环境。
 ```
 
-setup 会问配置范围（用户账号或单个仓库）、目标语言、输出文件夹（默认 `media`）和转写质量，列出要做的安装步骤，你确认后再执行。
+setup 会问配置范围（用户账号或单个仓库）、目标语言、输出文件夹（默认 `media`），列出要做的安装步骤，你确认后再执行。
 
 说话人识别模型需要 Hugging Face 授权。setup 会给你一条命令，在自己的终端里运行：它依次打开登录、模型使用条件和 token 页面，说明每一步怎么做，最后让你在终端里输入 read token。token 不会被保存，也不要发到聊天里。
 

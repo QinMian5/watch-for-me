@@ -15,6 +15,8 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Protocol
 
+from campp import check_groups
+
 
 class Segment(Protocol):
     start: float
@@ -136,6 +138,7 @@ def main() -> int:
     parser.add_argument("audio", type=Path)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--revision", required=True)
+    parser.add_argument("--campp", type=Path, required=True)
     parser.add_argument("--device", choices=["cpu", "cuda", "mps"], required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--num-speakers", type=int)
@@ -148,6 +151,9 @@ def main() -> int:
             "--model must be a downloaded Community-1 directory containing config.yaml; "
             "run setup-watch-for-me"
         )
+    snapshot = json.loads((args.model / "snapshot.json").read_text(encoding="utf-8"))
+    if snapshot.get("revision") != args.revision:
+        parser.error("Community-1 snapshot does not match configured revision")
     pcm, frames = read_pcm(args.audio)
     os.environ.update(
         HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1", PYANNOTE_METRICS_ENABLED="0"
@@ -180,6 +186,7 @@ def main() -> int:
         options,
         hashlib.sha256(args.audio.read_bytes()).hexdigest(),
     )
+    result["campp"] = check_groups(args.campp, result, pcm)
     write_json(args.output, result)
     print(
         f"Diarization: {result['speaker_count']} estimated speakers; {len(result['turns'])} turns"

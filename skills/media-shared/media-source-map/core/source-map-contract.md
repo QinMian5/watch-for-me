@@ -71,21 +71,20 @@ Use this shape:
 
 `media.title` is the source's own title, the only title a bundle has. It is the title of the page, its heading, and the heading of the reading copy. Take it as the source gives it: an online video's title as its source fragment prints it; for local media, a title the user supplies, else the container metadata title, else the file stem. Keep its language, wording, and punctuation: do not translate, shorten, or rewrite it. Only the bundle directory name is cleaned, as `core/source-preparation.md` describes.
 
-When ASR supplies the transcript, `media.asr` records backend, quality, model, device, compute type, detected language, and reported decoding parameters.
+When ASR supplies the transcript, `media.asr` records backend, model, device, compute type, detected language, and reported decoding parameters.
 
-Use this ASR shape:
+Copy the complete `asr` object from transcript.json, including revisions. Use `qwen-asr` for new ASR transcripts. Older maps retain their recorded backend and quality. Example:
 
 ```json
 {
-  "backend": "faster-whisper",
-  "quality": "balanced",
-  "model": "large-v3-turbo",
+  "backend": "qwen3-torch",
+  "model": "Qwen3-ASR-1.7B",
   "device": "cuda",
   "compute_type": "float16",
   "detected_language": "en",
   "parameters": {
-    "beam_size": 5,
-    "vad_filter": true
+    "aligner": "Qwen3-ForcedAligner-0.6B",
+    "vad": "silero-v6.2"
   }
 }
 ```

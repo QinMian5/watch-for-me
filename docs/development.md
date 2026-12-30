@@ -50,6 +50,6 @@ uv run python -m unittest discover -s tests/setup-watch-for-me
 uv run python -m unittest discover -s tests/installation
 ```
 
-ty 和 ruff 按 Python 3.12 检查：skill 脚本在 setup 准备的运行环境里执行，其中固定的最低版本是 3.12。torch、pyannote、faster-whisper 和 huggingface_hub 装在 setup 准备的独立环境里，不在开发环境中。
+ty 和 ruff 按 Python 3.12 检查：skill 脚本在 setup 准备的运行环境里执行，其中固定的最低版本是 3.12。torch、pyannote、Qwen3-ASR 和 huggingface_hub 装在 setup 准备的独立环境里，不在开发环境中。
 
 这些测试检查校验、适配器、渲染，以及装好的 skill 能否找到依赖。它们不下载模型，也不衡量转写和说话人识别的质量。它们同样不驱动浏览器：页面交互要对照 [阅读页验收清单](../tests/media-render/page-acceptance.md)（英文）手动检查。setup 会检查实际的运行环境；处理一个录音时，覆盖范围、翻译和说话人归属要对照原始来源核对。

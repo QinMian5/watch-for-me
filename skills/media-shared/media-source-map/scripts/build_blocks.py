@@ -33,6 +33,13 @@ class Token(NamedTuple):
     text: str
     start: int
     end: int
+    join_left: bool = False
+
+
+def token_text(tokens: list[Token]) -> str:
+    return "".join(
+        ("" if i == 0 or token.join_left else " ") + token.text for i, token in enumerate(tokens)
+    )
 
 
 def format_time(milliseconds: int) -> str:
@@ -59,12 +66,14 @@ def tokenize(cues: list[dict[str, Any]]) -> list[Token]:
         words = cue.get("words")
         if words:
             tokens.extend(
-                Token(cue_index, i, w["text"], w["from"], w["to"]) for i, w in enumerate(words)
+                Token(cue_index, i, w["text"], w["from"], w["to"], w.get("join_left", False))
+                for i, w in enumerate(words)
             )
         else:
             start, end = cue["offsets"]["from"], cue["offsets"]["to"]
             tokens.extend(
-                Token(cue_index, i, text, start, end) for i, text in enumerate(cue["text"].split())
+                Token(cue_index, i, text, start, end, i == 0 and cue.get("join_left", False))
+                for i, text in enumerate(cue["text"].split())
             )
     return tokens
 
@@ -105,8 +114,11 @@ def draft(
     cues: list[dict[str, Any]], tokens: list[Token], alignment: dict[str, Any] | None
 ) -> dict[str, Any]:
     hints: dict[str, str] = {}
+    coarse = set()
     for segment in (alignment or {}).get("segments", []):
-        if segment.get("cue") and segment.get("speaker"):
+        if segment.get("coarse_timing"):
+            coarse.add(segment["cue"])
+        elif segment.get("cue") and segment.get("speaker"):
             hints[segment["cue"]] = segment["speaker"]
     blocks = [{"start": cues[0]["id"], "speaker": hints.get(cues[0]["id"]), "reason": "start"}]
     size = len(tokens[0].text)
@@ -115,7 +127,10 @@ def draft(
         hint = hints.get(cues[token.cue]["id"])
         current = blocks[-1]["speaker"]
         reason = None
-        if new_cue and hint and current and hint != current:
+        # A neighboring hint must not backfill a cue with uncertain timing.
+        if new_cue and (cues[previous.cue]["id"] in coarse) != (cues[token.cue]["id"] in coarse):
+            reason = "timing"
+        elif new_cue and hint and current and hint != current:
             reason = "speaker"
         elif token.text.startswith(">>"):
             reason = "marker"
@@ -135,7 +150,7 @@ def draft(
             size = 0
         elif new_cue and hint and not current:
             blocks[-1]["speaker"] = hint
-        size += len(token.text) + 1
+        size += len(token.text) + int(not token.join_left)
     return {"blocks": blocks}
 
 
@@ -158,7 +173,7 @@ def assemble(plan: dict[str, Any], cues: list[dict[str, Any]], tokens: list[Toke
                 "end": format_time(max(word.end for word in words)),
                 "speaker": entry.get("speaker"),
                 "source_cues": [cues[words[0].cue]["id"], cues[words[-1].cue]["id"]],
-                "original_text": " ".join(word.text for word in words),
+                "original_text": token_text(words),
             }
         )
     return blocks
@@ -186,9 +201,9 @@ def preview(
     for order, ((first, stop), entry) in enumerate(
         zip(spans(starts, len(tokens)), plan["blocks"], strict=True), start=1
     ):
-        words = [token.text for token in tokens[first:stop]]
+        words = tokens[first:stop]
         short = full or len(words) <= 16
-        text = " ".join(words if short else [*words[:8], "…", *words[-8:]])
+        text = token_text(words) if short else f"{token_text(words[:8])} … {token_text(words[-8:])}"
         reason = f" [{entry['reason']}]" if entry.get("reason") else ""
         block_cues = dict.fromkeys(cues[token.cue]["id"] for token in tokens[first:stop])
         flagged = [f"{c}({'/'.join(review[c]) or '-'})" for c in block_cues if c in review]

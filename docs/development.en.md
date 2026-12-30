@@ -50,6 +50,6 @@ uv run python -m unittest discover -s tests/setup-watch-for-me
 uv run python -m unittest discover -s tests/installation
 ```
 
-ty and ruff check against Python 3.12: the skill scripts run in the runtimes setup prepares, and the lowest pinned one is 3.12. torch, pyannote, faster-whisper, and huggingface_hub live in the separate environments setup prepares, not in the development environment.
+ty and ruff check against Python 3.12: the skill scripts run in the runtimes setup prepares, and the lowest pinned one is 3.12. torch, pyannote, Qwen3-ASR, and huggingface_hub live in the separate environments setup prepares, not in the development environment.
 
 These tests check validation, adapters, rendering, and whether the installed skills can reach their dependencies. They do not download models or measure transcription and speaker detection quality. They also do not drive a browser: page interaction is checked by hand against the [Media Page acceptance list](../tests/media-render/page-acceptance.md). Setup checks the actual runtimes; processing a recording requires checking coverage, translation, and speaker attribution against that source.
