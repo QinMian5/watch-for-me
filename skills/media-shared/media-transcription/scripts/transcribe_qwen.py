@@ -136,6 +136,8 @@ def to_cues(transcript: Transcription) -> list[dict]:
         row = {"text": u.text, "offsets": {"from": u.start_ms, "to": u.end_ms}}
         if u.words:
             row["words"] = u.words
+        if u.join_left:
+            row["join_left"] = True
         if u.timing:
             row["timing"] = u.timing
         if u.source:

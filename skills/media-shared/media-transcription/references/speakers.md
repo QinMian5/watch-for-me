@@ -25,7 +25,7 @@ uv run --no-project --python 3.12 -- python \
 
 The normalized diarization contains stable `SPK...` IDs, regular turns that preserve simultaneous speech, exclusive turns for boundary review, model provenance, and a prepared-audio hash. The alignment report supplies, per cue ID, provisional assignments, candidate voices, and clipped turn views. `needs_review`, a null assignment, and the 80% coverage threshold mark places for further judgment; final speaker decisions come from the review below. Decoder overshoot up to 100 ms is clamped to measured duration; larger mismatches fail validation. Zero-duration cues retain their text and require review.
 
-CAM++ runs on the CPU, using up to 60 seconds of non-overlapping solo speech per speaker. Under three seconds, unstable halves, invalid embeddings or similar groups require review. `campp_review` gives the reason. Window-only timing also requires review. Preserve the original groups and check these cases against the recording. The vectors remain in memory for this source only. Never enroll a person, compare across media, or write embeddings to disk.
+CAM++ runs on the CPU, using up to 60 seconds of non-overlapping solo speech per speaker. Under three seconds, unstable halves, invalid embeddings or similar groups require review. `campp_review` gives the reason. Partial or window-only timing also requires review. Preserve the original groups and check these cases against the recording. The vectors remain in memory for this source only. Never enroll a person, compare across media, or write embeddings to disk.
 
 ## Resolve each block's speaker
 

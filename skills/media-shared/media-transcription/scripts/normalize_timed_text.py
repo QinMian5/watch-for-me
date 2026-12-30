@@ -182,7 +182,7 @@ def normalize_asr(payload: dict[str, Any]) -> list[dict[str, Any]]:
             "start": item["offsets"]["from"],
             "end": item["offsets"]["to"],
             "text": " ".join(item["text"].split()),
-            **{key: item[key] for key in ("words", "timing", "source") if key in item},
+            **{key: item[key] for key in ("words", "timing", "source", "join_left") if key in item},
         }
         for item in transcription
         if item["text"].strip()
@@ -218,7 +218,7 @@ def normalize(path: Path) -> dict[str, Any]:
             "offsets": {"from": segment["start"], "to": segment["end"]},
             "text": segment["text"],
         }
-        for field in ("words", "timing", "source"):
+        for field in ("words", "timing", "source", "join_left"):
             if field in segment:
                 cue[field] = segment[field]
         transcription.append(cue)

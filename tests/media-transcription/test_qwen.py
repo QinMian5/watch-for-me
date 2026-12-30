@@ -7,6 +7,8 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "skills/media-shared/media-transcription/scripts"
 sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(SCRIPTS.parents[1] / "media-source-map/scripts"))
+blocks = importlib.import_module("build_blocks")
 qwen = importlib.import_module("transcribe_qwen")
 windows = importlib.import_module("qwen_windows")
 normalize = importlib.import_module("normalize_timed_text").normalize
@@ -27,12 +29,85 @@ class QwenTests(unittest.TestCase):
             return qwen.Recognition("Hello!", "en", [("Hello", 20, 800)])
 
         t = qwen.transcribe([0, 16000, 32000], recognize)
+        rows = self.normalized(t)["transcription"]
+        self.assertEqual(rows[1]["text"], "Hello!")
+        self.assertEqual(rows[1]["words"], [{"text": "Hello!", "from": 1020, "to": 1800}])
+
+    def normalized(self, t: qwen.Transcription) -> dict:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "asr.json"
             path.write_text(json.dumps({"transcription": qwen.to_cues(t)}))
-            rows = normalize(path)["transcription"]
-        self.assertEqual(rows[1]["text"], "Hello!")
-        self.assertEqual(rows[1]["words"], [{"text": "Hello", "from": 1020, "to": 1800}])
+            return normalize(path)
+
+    def test_asr_text_survives_word_timing_and_block_assembly(self) -> None:
+        cases = [
+            ("Hello, world!", ["Hello", "world"], ["Hello,", "world!"]),
+            ("“Don't re-enter!”", ["Dont", "re", "enter"], ["“Don't", "re-", "enter!”"]),
+            ("你好，世界！", list("你好世界"), ["你", "好，", "世", "界！"]),  # noqa: RUF001
+        ]
+        for text, labels, expected in cases:
+            with self.subTest(text):
+                units = [(w, i * 100, i * 100 + 90) for i, w in enumerate(labels)]
+                result = qwen.Recognition(text, "en", units)
+                t = qwen.transcribe([0, 16000], lambda a, b, r=result: r)
+                cues = self.normalized(t)["transcription"]
+                tokens = blocks.tokenize(cues)
+                self.assertEqual([token.text for token in tokens], expected)
+                plan = blocks.draft(cues, tokens, None)
+                self.assertEqual(blocks.assemble(plan, cues, tokens)[0]["original_text"], text)
+                self.assertIn(text, blocks.preview(plan, cues, tokens))
+
+    def test_draft_recognizes_sentence_end_in_original_text(self) -> None:
+        labels = ["word"] * 65
+        text = " ".join(labels) + ". Next"
+        units = [(word, i * 50, i * 50 + 40) for i, word in enumerate([*labels, "Next"])]
+        result = qwen.Recognition(text, "en", units)
+        cues = self.normalized(qwen.transcribe([0, 64000], lambda a, b: result))["transcription"]
+        tokens = blocks.tokenize(cues)
+        plan = blocks.draft(cues, tokens, None)
+        self.assertEqual(plan["blocks"][1]["reason"], "sentence")
+        self.assertEqual(plan["blocks"][1]["start"], cues[1]["id"])
+
+    def test_partial_cue_keeps_original_spacing_and_cannot_inherit_a_speaker(self) -> None:
+        text = "你好。世界！再见。"  # noqa: RUF001
+        units = [
+            (w, i * 100, i * 100 + (0 if w == "界" else 90)) for i, w in enumerate("你好世界再见")
+        ]
+        result = qwen.Recognition(text, "zh", units)
+        normalized = self.normalized(qwen.transcribe([0, 16000], lambda a, b: result))
+        cues = normalized["transcription"]
+        tokens = blocks.tokenize(cues)
+        manual = {"blocks": [{"start": cues[0]["id"]}]}
+        self.assertEqual(blocks.assemble(manual, cues, tokens)[0]["original_text"], text)
+        speakers = self.speakers()
+        speakers["speakers"][0] = speakers["turns"][0]["speaker"] = "SPK001"
+        plan = blocks.draft(cues, tokens, align(normalized, speakers))
+        rows = blocks.assemble(plan, cues, tokens)
+        self.assertEqual([r["speaker"] for r in rows], ["SPK001", None, "SPK001"])
+        self.assertEqual("".join(r["original_text"] for r in rows), text)
+
+    def test_partial_anchors_require_review_only_on_affected_cues(self) -> None:
+        for bad in [(0, 0), (0, 2100), (400, 300), (0, 9000)]:
+            with self.subTest(bad):
+                result = qwen.Recognition(
+                    "Alice. Bob. Carol.",
+                    "en",
+                    [("Alice", *bad), ("Bob", 5000, 5500), ("Carol", 5700, 6000)],
+                )
+                t = qwen.transcribe(
+                    [0, 128000],
+                    lambda a, b, r=result: (
+                        r if a == 0 and b == 128000 else qwen.Recognition("", "und", [])
+                    ),
+                )
+                cues = self.normalized(t)
+                uncertain, certain = align(cues, self.speakers())["segments"]
+                self.assertEqual(uncertain["text"], "Alice. Bob.")
+                self.assertIsNone(uncertain["speaker"])
+                self.assertTrue(uncertain["needs_review"])
+                self.assertTrue(uncertain["coarse_timing"])
+                self.assertEqual(certain["speaker"], "B")
+                self.assertFalse(certain["needs_review"])
 
     def test_unaligned_text_does_not_claim_the_entire_turn(self) -> None:
         t = qwen.transcribe(

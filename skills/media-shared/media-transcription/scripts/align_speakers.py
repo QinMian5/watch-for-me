@@ -88,7 +88,7 @@ def align(transcript: dict, diarization: dict) -> dict:
         # Coverage is a review heuristic, never a calibrated identity confidence.
         flags = diarization.get("campp", {}).get("review", {})
         reasons = {s: flags[s] for s in candidates if s in flags}
-        coarse = segment.get("timing") == "window"
+        coarse = segment.get("timing") in ("window", "partial")
         certain = (
             len(candidates) == 1 and coverage >= 0.8 and not overlap and not reasons and not coarse
         )
